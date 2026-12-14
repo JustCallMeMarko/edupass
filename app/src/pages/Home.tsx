@@ -12,8 +12,8 @@ import {
   Users,
   X,
 } from "lucide-react";
-import eduPassLogo from "../assets/Logo.svg";
-import rfidAttendanceDevice from "../assets/device.png";
+import logo from "../assets/Logo.svg";
+import device from "../assets/device.png";
 
 export default function Home() {
   return (
@@ -38,7 +38,7 @@ function HomeHero() {
       aria-labelledby="home-heading"
       className="flex min-h-svh flex-col items-center px-4 pt-10 pb-44 sm:pt-20 sm:pb-70"
     >
-      <img src={eduPassLogo} alt="" className="aspect-square w-24 sm:w-38" />
+      <img src={logo} alt="" className="aspect-square w-24 sm:w-38" />
       <h1
         id="home-heading"
         className="mt-4 text-[clamp(2.75rem,9vw,4rem)] leading-tight font-bold tracking-tight"
@@ -64,12 +64,14 @@ const compactNavigationHeight = 56;
 const maxNavigationWidth = 608;
 const navigationSideInset = 6;
 const transitionLeadDistance = 112;
-const fadeFraction = 0.65;
-const sectionLinksThreshold = 0.5;
+const maxDirectScrollStep = 0.08;
+const scrollSmoothingMs = 24;
 
 function useHomeNavigation() {
   const navigationAnchor = useRef<HTMLDivElement>(null);
-  const [transition, setTransition] = useState({ progress: 0, width: 0, height: 0 });
+  const navigationBar = useRef<HTMLDivElement>(null);
+  const navigationRow = useRef<HTMLDivElement>(null);
+  const [showSectionLinks, setShowSectionLinks] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   function closeMobileMenu() {
@@ -82,78 +84,134 @@ function useHomeNavigation() {
 
   useLayoutEffect(() => {
     const anchor = navigationAnchor.current;
-    if (!anchor) return;
+    const bar = navigationBar.current;
+    const row = navigationRow.current;
+    if (!anchor || !bar || !row) return;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const desktopLayout = window.matchMedia("(min-width: 48rem)");
     const supportsSizeAttributes = CSS.supports("width", "attr(data-width px)");
     let animationFrame = 0;
-    let previousProgress = -1;
+    let lastFrameTime = 0;
+    let displayedProgress = 0;
+    let targetProgress = 0;
+    let expandedWidth = 0;
+    let expandedHeight = 0;
 
-    // The sticky wrapper keeps the original button size while its contents shrink.
-    const updateNavigation = () => {
-      animationFrame = 0;
-      const { top, width, height } = anchor.getBoundingClientRect();
-      const distanceUntilSticky = top - stickyTopOffset;
-      const transitionDistance = height + transitionLeadDistance;
-      const scrollProgress = Math.max(0, Math.min(1, 1 - distanceUntilSticky / transitionDistance));
-      const progress =
-        reducedMotion.matches || !supportsSizeAttributes
-          ? Number(distanceUntilSticky <= 0)
-          : scrollProgress;
-
-      if (progress === previousProgress && (progress === 0 || progress === 1)) return;
-      if (previousProgress > sectionLinksThreshold && progress <= sectionLinksThreshold) {
-        closeMobileMenu();
+    // Keep per-frame sizing out of React. Only switch the interactive links at the midpoint.
+    const drawNavigation = (progress: number) => {
+      const linksWereVisible = displayedProgress > 0.5;
+      const linksAreVisible = progress > 0.5;
+      if (linksAreVisible !== linksWereVisible) {
+        setShowSectionLinks(linksAreVisible);
+        if (!linksAreVisible) closeMobileMenu();
       }
-      previousProgress = progress;
+      displayedProgress = progress;
 
-      const compactWidth = Math.min(width - 2 * navigationSideInset, maxNavigationWidth);
-      setTransition({
-        progress,
-        width: width + (compactWidth - width) * progress,
-        height: height + (compactNavigationHeight - height) * progress,
-      });
+      if (!supportsSizeAttributes) return;
+      const compactWidth = Math.min(expandedWidth - 2 * navigationSideInset, maxNavigationWidth);
+      const width = expandedWidth + (compactWidth - expandedWidth) * progress;
+      const height = expandedHeight + (compactNavigationHeight - expandedHeight) * progress;
+      bar.dataset.width = String(width);
+      bar.dataset.radius = String(height / 2);
+      row.dataset.height = String(height - 2); // Account for the bar's top and bottom borders.
     };
 
-    function scheduleNavigationUpdate() {
-      if (!animationFrame) animationFrame = requestAnimationFrame(updateNavigation);
+    function animateNavigation(timestamp: number) {
+      const elapsed = lastFrameTime ? timestamp - lastFrameTime : 1000 / 60;
+      const distance = targetProgress - displayedProgress;
+      const remaining = distance * Math.exp(-elapsed / scrollSmoothingMs);
+      if (Math.abs(remaining) < 0.002) {
+        drawNavigation(targetProgress);
+        animationFrame = 0;
+        return;
+      }
+
+      drawNavigation(targetProgress - remaining);
+      lastFrameTime = timestamp;
+      animationFrame = requestAnimationFrame(animateNavigation);
     }
 
-    updateNavigation();
-    window.addEventListener("scroll", scheduleNavigationUpdate, { passive: true });
-    window.addEventListener("resize", scheduleNavigationUpdate);
-    reducedMotion.addEventListener("change", scheduleNavigationUpdate);
+    const readScrollProgress = () => {
+      const distanceUntilSticky = anchor.getBoundingClientRect().top - stickyTopOffset;
+      if (reducedMotion.matches || !supportsSizeAttributes) return Number(distanceUntilSticky <= 0);
+
+      const transitionDistance = expandedHeight + transitionLeadDistance;
+      const progress = Math.max(0, Math.min(1, 1 - distanceUntilSticky / transitionDistance));
+      // Ease into both end sizes without restarting a CSS transition on every scroll event.
+      return progress * progress * (3 - 2 * progress);
+    };
+
+    function handleScroll() {
+      targetProgress = readScrollProgress();
+      if (animationFrame || targetProgress === displayedProgress) return;
+
+      // Track small scroll steps exactly. Smooth out larger jumps from a mouse wheel.
+      const step = Math.abs(targetProgress - displayedProgress);
+      if (step <= maxDirectScrollStep || reducedMotion.matches || !supportsSizeAttributes) {
+        drawNavigation(targetProgress);
+        return;
+      }
+      lastFrameTime = 0;
+      animationFrame = requestAnimationFrame(animateNavigation);
+    }
+
+    const syncNavigationSize = () => {
+      cancelAnimationFrame(animationFrame);
+      animationFrame = 0;
+      expandedWidth = anchor.clientWidth;
+      expandedHeight = anchor.clientHeight;
+      targetProgress = readScrollProgress();
+      drawNavigation(targetProgress);
+    };
+
+    syncNavigationSize();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", syncNavigationSize);
+    reducedMotion.addEventListener("change", syncNavigationSize);
     desktopLayout.addEventListener("change", closeMobileMenu);
 
     return () => {
       cancelAnimationFrame(animationFrame);
-      window.removeEventListener("scroll", scheduleNavigationUpdate);
-      window.removeEventListener("resize", scheduleNavigationUpdate);
-      reducedMotion.removeEventListener("change", scheduleNavigationUpdate);
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", syncNavigationSize);
+      reducedMotion.removeEventListener("change", syncNavigationSize);
       desktopLayout.removeEventListener("change", closeMobileMenu);
     };
   }, []);
 
-  return { navigationAnchor, transition, isMobileMenuOpen, closeMobileMenu, toggleMobileMenu };
+  return {
+    navigationAnchor,
+    navigationBar,
+    navigationRow,
+    showSectionLinks,
+    isMobileMenuOpen,
+    closeMobileMenu,
+    toggleMobileMenu,
+  };
 }
 
 function HomeNavigation() {
-  const { navigationAnchor, transition, isMobileMenuOpen, closeMobileMenu, toggleMobileMenu } =
-    useHomeNavigation();
-  const { progress, width, height } = transition;
-  const showSectionLinks = progress > sectionLinksThreshold;
-  const isTransitioning = progress > 0 && progress < 1;
+  const {
+    navigationAnchor,
+    navigationBar,
+    navigationRow,
+    showSectionLinks,
+    isMobileMenuOpen,
+    closeMobileMenu,
+    toggleMobileMenu,
+  } = useHomeNavigation();
   const menuButton = useRef<HTMLButtonElement>(null);
-
   const MenuIcon = isMobileMenuOpen ? X : Menu;
-  const navigationSize = isTransitioning
-    ? "w-[attr(data-width_px)] rounded-[attr(data-radius_px)]"
-    : "w-full rounded-[3rem] sm:rounded-[5rem] data-[section-nav=true]:w-[min(100%-12px,608px)] data-[section-nav=true]:rounded-[28px]";
-  const navigationRowHeight = isTransitioning
-    ? "h-[attr(data-height_px)]"
-    : "h-[calc(6rem-2px)] sm:h-[calc(10rem-2px)] group-data-[section-nav=true]:h-[54px]";
-  const linkOpacity = isTransitioning ? "opacity-[attr(data-opacity_number)]" : "inert:opacity-0";
+
+  const navigationSize = showSectionLinks
+    ? "w-[min(100%-12px,608px)] rounded-[28px]"
+    : "w-full rounded-[3rem] sm:rounded-[5rem]";
+  const navigationRowHeight = showSectionLinks
+    ? "h-[54px]"
+    : "h-[calc(6rem-2px)] sm:h-[calc(10rem-2px)]";
+  const contentFade =
+    "inert:pointer-events-none inert:opacity-0 motion-safe:transition-opacity motion-safe:duration-75 motion-safe:delay-50 motion-safe:inert:delay-0";
 
   return (
     <div
@@ -161,34 +219,31 @@ function HomeNavigation() {
       className="pointer-events-none sticky top-4 z-50 mx-auto -mt-34 mb-10 h-24 w-[calc(100%-2rem)] max-w-170 sm:-mt-60 sm:mb-20 sm:h-40"
     >
       <div
+        ref={navigationBar}
         data-section-nav={showSectionLinks}
-        data-width={width}
-        data-radius={height / 2}
-        className={`home-navigation group pointer-events-auto relative mx-auto border border-white/20 bg-black text-white shadow-lg motion-safe:transition-[width,border-radius] motion-safe:duration-150 motion-safe:ease-out ${navigationSize}`}
+        className={`home-navigation pointer-events-auto relative mx-auto border border-white/20 bg-black text-white shadow-lg data-[width]:w-[attr(data-width_px)] data-[radius]:rounded-[attr(data-radius_px)] motion-safe:transition-[width,border-radius] motion-safe:duration-150 data-[width]:transition-none ${navigationSize}`}
       >
-        <a
-          href="#how"
+        <Link
+          to="/register"
           inert={showSectionLinks}
-          data-opacity={Math.max(0, 1 - progress / fadeFraction)}
-          className={`absolute inset-0 z-10 flex items-center justify-center rounded-full text-[clamp(1.75rem,8vw,4rem)] font-bold ${linkOpacity} transition-colors hover:text-gray-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black inert:pointer-events-none motion-safe:transition-[color,opacity] motion-safe:duration-150`}
+          className={`absolute inset-0 z-10 flex items-center justify-center rounded-full text-[clamp(1.75rem,8vw,4rem)] font-bold ${contentFade} hover:text-gray-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black`}
         >
           Get Started
-        </a>
+        </Link>
         <nav
           aria-label="Home page sections"
           inert={!showSectionLinks}
-          data-opacity={Math.max(0, 1 - (1 - progress) / fadeFraction)}
           onKeyDown={(event) => {
             if (event.key === "Escape" && isMobileMenuOpen) {
               closeMobileMenu();
               menuButton.current?.focus();
             }
           }}
-          className={`${linkOpacity} inert:pointer-events-none motion-safe:transition-opacity motion-safe:duration-150`}
+          className={contentFade}
         >
           <div
-            data-height={height - 2}
-            className={`flex items-center gap-1 px-[7px] sm:gap-2 motion-safe:transition-[height] motion-safe:duration-150 motion-safe:ease-out ${navigationRowHeight}`}
+            ref={navigationRow}
+            className={`flex items-center gap-1 px-[7px] sm:gap-2 data-[height]:h-[attr(data-height_px)] motion-safe:transition-[height] motion-safe:duration-150 data-[height]:transition-none ${navigationRowHeight}`}
           >
             <a
               href="#hero"
@@ -196,7 +251,7 @@ function HomeNavigation() {
               onClick={closeMobileMenu}
               className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
             >
-              <img src={eduPassLogo} alt="" className="size-8 object-contain invert" />
+              <img src={logo} alt="" className="size-8 object-contain invert" />
             </a>
             <div className="hidden min-w-0 flex-1 items-center justify-center gap-x-1 md:flex">
               {sectionLinks.map(({ href, label }) => (
@@ -209,12 +264,12 @@ function HomeNavigation() {
                 </a>
               ))}
             </div>
-            <a
-              href="#role-preview"
+            <Link
+              to="/register"
               className="ml-auto hidden h-10 shrink-0 items-center rounded-full bg-white px-4 text-sm font-semibold whitespace-nowrap text-black transition-colors hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:inline-flex"
             >
               Get Started
-            </a>
+            </Link>
             <button
               ref={menuButton}
               type="button"
@@ -244,13 +299,13 @@ function HomeNavigation() {
                     {label}
                   </a>
                 ))}
-                <a
-                  href="#role-preview"
+                <Link
+                  to="/register"
                   onClick={closeMobileMenu}
-                  className="mt-2 flex w-full justify-center rounded-[19px] bg-rose-900 px-4 py-2.5 font-semibold hover:bg-rose-800 focus-visible:outline-2 focus-visible:outline-white"
+                  className="mt-2 flex w-full justify-center rounded-[19px] bg-white px-4 py-2.5 font-semibold hover:bg-white focus-visible:outline-2 focus-visible:outline-black text-black"
                 >
                   Get Started
-                </a>
+                </Link>
               </div>
             </div>
           </div>
@@ -358,7 +413,7 @@ function ClassroomFeatures() {
       </div>
       <div className="flex w-full flex-col items-center gap-8 lg:flex-row lg:items-start lg:justify-center lg:gap-10">
         <img
-          src={rfidAttendanceDevice}
+          src={device}
           alt="EduPass RFID attendance device"
           width="450"
           height="559"
@@ -508,7 +563,7 @@ function EdupassFooter() {
         <div className="flex w-full flex-1 flex-col items-center justify-center gap-10 sm:gap-14">
           <div className="flex flex-col items-center gap-4">
             <div className="flex items-center justify-center gap-2 sm:gap-4">
-              <img src={eduPassLogo} alt="" className="size-10 sm:size-16" />
+              <img src={logo} alt="" className="size-10 sm:size-16" />
               <span className="text-2xl font-bold tracking-tight sm:text-4xl">EduPass</span>
             </div>
 
@@ -521,7 +576,7 @@ function EdupassFooter() {
 
           <div className="grid w-full max-w-5xl gap-3 sm:grid-cols-2 lg:gap-5">
             <Link
-              to="/dashboard"
+              to="/register"
               className={`${downloadLinkClasses} border-transparent bg-black text-white hover:bg-black/85`}
             >
               <span>Launch Web App</span>
