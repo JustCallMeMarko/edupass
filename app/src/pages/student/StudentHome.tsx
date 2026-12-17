@@ -1,3 +1,3 @@
 export default function StudentHome() {
-  return <h1 className="heading">Student Home</h1>;
+  return <h1 className="heading">Dashboard</h1>;
 }

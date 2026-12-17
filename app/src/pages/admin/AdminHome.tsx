@@ -1,3 +1,3 @@
 export default function AdminHome() {
-  return <h1 className="heading">Admin Home</h1>;
+  return <h1 className="heading">Dashboard</h1>;
 }
