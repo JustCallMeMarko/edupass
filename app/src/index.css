@@ -128,12 +128,25 @@
   html {
     @apply font-sans motion-safe:scroll-smooth;
   }
+  button:enabled:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
 }
 
 .display {
   font-size: 64px;
 }
 
-.body {
-  font-size: 20px;
+@layer components {
+  .title {
+    @apply text-[min(8vw,5.5rem)] leading-[1.02] font-bold tracking-[-0.055em];
+  }
+
+  .heading {
+    @apply text-3xl leading-tight font-bold lg:text-4xl;
+  }
+
+  .body {
+    @apply text-base leading-relaxed text-black/85 lg:text-lg;
+  }
 }
