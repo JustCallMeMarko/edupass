@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { ROUTES } from "@/constants/routes";
 import {
   ArrowUpRight,
   Cpu,
@@ -39,14 +40,12 @@ function HomeHero() {
       className="flex min-h-svh flex-col items-center px-4 pt-10 pb-44 sm:pt-20 sm:pb-70"
     >
       <img src={logo} alt="" className="aspect-square w-24 sm:w-38" />
-      <h1
-        id="home-heading"
-        className="mt-4 text-[clamp(2.75rem,9vw,4rem)] leading-tight font-bold tracking-tight"
-      >
+      <h1 id="home-heading" className="title mt-4">
         EduPass
       </h1>
-      <p className="w-full max-w-90 text-center text-base font-medium sm:text-xl">
-        Reinventing Classroom Dynamics, One Tap at a Time
+      <p className="body mt-2 w-full max-w-90 text-center text-balance font-semibold">
+        Reinventing Classroom Dynamics,
+        <br /> One Tap at a Time
       </p>
     </section>
   );
@@ -224,7 +223,7 @@ function HomeNavigation() {
         className={`home-navigation pointer-events-auto relative mx-auto border border-white/20 bg-black text-white shadow-lg data-[width]:w-[attr(data-width_px)] data-[radius]:rounded-[attr(data-radius_px)] motion-safe:transition-[width,border-radius] motion-safe:duration-150 data-[width]:transition-none ${navigationSize}`}
       >
         <Link
-          to="/register"
+          to={ROUTES.SIGNUP}
           inert={showSectionLinks}
           className={`absolute inset-0 z-10 flex items-center justify-center rounded-full text-[clamp(1.75rem,8vw,4rem)] font-bold ${contentFade} hover:text-gray-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black`}
         >
@@ -265,7 +264,7 @@ function HomeNavigation() {
               ))}
             </div>
             <Link
-              to="/register"
+              to={ROUTES.SIGNUP}
               className="ml-auto hidden h-10 shrink-0 items-center rounded-full bg-white px-4 text-sm font-semibold whitespace-nowrap text-black transition-colors hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:inline-flex"
             >
               Get Started
@@ -300,7 +299,7 @@ function HomeNavigation() {
                   </a>
                 ))}
                 <Link
-                  to="/register"
+                  to={ROUTES.SIGNUP}
                   onClick={closeMobileMenu}
                   className="mt-2 flex w-full justify-center rounded-[19px] bg-white px-4 py-2.5 font-semibold hover:bg-white focus-visible:outline-2 focus-visible:outline-black text-black"
                 >
@@ -328,13 +327,10 @@ function RoleOverview() {
       className="flex w-full scroll-mt-20 flex-col items-center px-4 pt-8 pb-6 sm:scroll-mt-24 sm:px-8 sm:py-20"
     >
       <div className="mb-4 w-full max-w-280 text-left sm:mb-8 sm:text-center">
-        <h2
-          id="overview-heading"
-          className="text-[min(8vw,5.5rem)] leading-[1.02] font-bold tracking-[-0.055em]"
-        >
+        <h2 id="overview-heading" className="title">
           Overview
         </h2>
-        <p className="mx-auto mt-2 max-w-2xl text-lg leading-relaxed text-black/65">
+        <p className="mx-auto mt-2 max-w-2xl body text-black/65">
           Explore EduPass from the student, professor, or administrator view.
         </p>
       </div>
@@ -400,13 +396,10 @@ function ClassroomFeatures() {
       className="mx-auto flex w-full max-w-7xl scroll-mt-24 flex-col items-center gap-8 px-4 py-12 sm:px-8 sm:py-20"
     >
       <div className="w-full text-left sm:text-center">
-        <h2
-          id="features-heading"
-          className="text-[min(8vw,5.5rem)] leading-[1.02] font-bold tracking-[-0.055em]"
-        >
+        <h2 id="features-heading" className="title">
           Features
         </h2>
-        <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-black/65">
+        <p className="mx-auto mt-5 max-w-2xl body text-black/65">
           Record attendance with RFID, assign exam seats, build balanced teams, and support students
           with AI-assisted learning.
         </p>
@@ -431,10 +424,8 @@ function ClassroomFeatures() {
                 aria-hidden="true"
                 className="mb-4 size-8 rounded-lg bg-black/10 p-1.5"
               />
-              <h3 className="text-3xl leading-tight font-bold lg:text-4xl">{title}</h3>
-              <p className="mt-3 text-base leading-relaxed text-black/85 lg:text-lg">
-                {description}
-              </p>
+              <h3 className="heading">{title}</h3>
+              <p className="body mt-3">{description}</p>
             </article>
           ))}
         </div>
@@ -496,13 +487,10 @@ function SecurityAndIntegrity() {
     >
       <div className="mx-auto max-w-290">
         <div className="mx-auto mb-10 max-w-5xl text-left sm:text-center sm:mb-14">
-          <h2
-            id="security-heading"
-            className="text-[min(8vw,5.5rem)] leading-[1.02] font-bold tracking-[-0.055em] text-balance"
-          >
+          <h2 id="security-heading" className="title text-balance">
             Security &amp; Integrity
           </h2>
-          <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-black/65">
+          <p className="mx-auto mt-5 max-w-2xl body text-black/65">
             A classroom experience designed to protect assessments and student data at every step.
           </p>
         </div>
@@ -514,10 +502,10 @@ function SecurityAndIntegrity() {
                 <Grid3X3 aria-hidden="true" className="h-7 w-7 text-black/75" />
                 <span className="text-sm font-semibold text-black/50">01 / Seating</span>
               </div>
-              <h3 className="mx-auto max-w-lg text-3xl leading-tight text-balance font-bold tracking-tight sm:text-4xl">
+              <h3 className="heading mx-auto max-w-lg text-balance">
                 Anti-Cheating Seating Arrangement
               </h3>
-              <p className="mx-auto mt-3 max-w-md text-base leading-relaxed text-black/65">
+              <p className="mx-auto mt-3 max-w-md body text-black/65">
                 Students pick seats for lessons. Exams use randomized, locked seating.
               </p>
             </div>
@@ -531,10 +519,8 @@ function SecurityAndIntegrity() {
                 <span className="text-sm font-semibold text-black/50">{category}</span>
               </div>
               <div>
-                <h3 className="mt-6 text-2xl leading-tight font-bold tracking-tight sm:text-3xl">
-                  {title}
-                </h3>
-                <p className="mt-3 text-base leading-relaxed text-black/65">{description}</p>
+                <h3 className="heading mt-6">{title}</h3>
+                <p className="mt-3 body text-black/65">{description}</p>
               </div>
             </article>
           ))}
@@ -546,11 +532,6 @@ function SecurityAndIntegrity() {
 
 const downloadLinkClasses =
   "group relative flex min-h-14 cursor-pointer items-center justify-center rounded-full border px-10 py-3 text-center text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black sm:min-h-24 sm:justify-between sm:px-9 sm:text-2xl";
-
-const legalLinks = [
-  { path: "/terms", label: "Terms & Conditions" },
-  { path: "/privacy", label: "Privacy Policy" },
-];
 
 function EdupassFooter() {
   return (
@@ -568,15 +549,13 @@ function EdupassFooter() {
             </div>
 
             <div className="max-w-5xl text-center">
-              <h2 className="text-[clamp(2.25rem,10vw,4.5rem)] leading-[1.06] text-balance font-bold tracking-[-0.055em]">
-                Ready to level up your learning?
-              </h2>
+              <h2 className="title text-balance">Ready to level up your learning?</h2>
             </div>
           </div>
 
           <div className="grid w-full max-w-5xl gap-3 sm:grid-cols-2 lg:gap-5">
             <Link
-              to="/register"
+              to={ROUTES.SIGNUP}
               className={`${downloadLinkClasses} border-transparent bg-black text-white hover:bg-black/85`}
             >
               <span>Launch Web App</span>
@@ -602,15 +581,18 @@ function EdupassFooter() {
             aria-label="Footer"
             className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 font-medium"
           >
-            {legalLinks.map(({ path, label }) => (
-              <Link
-                key={path}
-                to={path}
-                className="transition-colors hover:text-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
-              >
-                {label}
-              </Link>
-            ))}
+            <Link
+              to={ROUTES.TERMS}
+              className="transition-colors hover:text-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
+            >
+              Terms & Conditions
+            </Link>
+            <Link
+              to={ROUTES.PRIVACY}
+              className="transition-colors hover:text-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
+            >
+              Privacy Policy
+            </Link>
           </nav>
           <p className="whitespace-nowrap font-medium">&copy; 2026 EduPass</p>
         </div>
