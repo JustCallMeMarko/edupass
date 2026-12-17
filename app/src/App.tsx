@@ -3,6 +3,8 @@ import { ADMIN_ROUTES, PROFESSOR_ROUTES, ROUTES, STUDENT_ROUTES } from "./consta
 import { ROLES } from "./constants/roles";
 import Home from "./pages/Home";
 import Legal from "./pages/Legal";
+import Login from "./pages/Login";
+import SignUp from "./pages/SignUp";
 import BaseLayout from "./layouts/BaseLayout";
 import StudentHome from "./pages/student/StudentHome";
 import ProfessorHome from "./pages/professor/ProfessorHome";
@@ -27,6 +29,8 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path={ROUTES.HOME} element={<Home />} />
+        <Route path={ROUTES.LOGIN} element={<Login />} />
+        <Route path={ROUTES.SIGNUP} element={<SignUp />} />
         <Route path={ROUTES.PRIVACY} element={<Legal page="privacy" />} />
         <Route path={ROUTES.TERMS} element={<Legal page="terms" />} />
 
